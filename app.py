@@ -80,10 +80,18 @@ def create_task():
     current_user_id = get_jwt_identity()
     data = request.get_json()
 
+    title = data.get('title')
+    content = data.get('content')
+
+    if not title or not content:
+        return jsonify({'message': 'Başlık (title) ve içerik (content) zorunludur!'}), 400
+
+    category = data.get('category')
+    
     new_task = Task(
-        title = data.get('title'),
-        content = data.get('content'),
-        category = data.get('category'),
+        title = title,
+        content = content,
+        category = category,
         user_id=int(current_user_id)
     )
 
