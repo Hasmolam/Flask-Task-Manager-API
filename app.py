@@ -4,6 +4,7 @@ from flask_jwt_extended import create_access_token, get_jwt_identity, jwt_requir
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
+from flask_cors import CORS
 
 load_dotenv()
 
@@ -17,7 +18,7 @@ db = SQLAlchemy(app)
 app.config["JWT_SECRET_KEY"] = os.getenv('JWT_SECRET_KEY')
 jwt = JWTManager(app)
 
-
+CORS(app)
 
 # --- VERİTABANLARI ---
 class Task(db.Model):
@@ -25,7 +26,7 @@ class Task(db.Model):
     title = db.Column(db.String(100), nullable=False)
     content = db.Column(db.String(200), nullable=False)
     category = db.Column(db.String(50))
-    isCompleted = db.Column(db.Boolean, default=False,nullable=False)
+    completion = db.Column(db.Boolean, default=False,nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'),nullable=False)
 
 
@@ -95,7 +96,7 @@ def create_task():
             'title': new_task.title,
             'content': new_task.content,
             'category': new_task.category,
-            'completion': new_task.isCompleted,
+            'completion': new_task.completion,
             'user_id': new_task.user_id
         }
     }), 201
@@ -106,7 +107,21 @@ def create_task():
 def get_tasks():
     current_user_id = get_jwt_identity()
 
-    tasks = Task.query.filter_by(user_id = current_user_id)
+    category_filter = request.args.get('category')  
+    status_filter = request.args.get('status')
+
+    task_query = Task.query.filter_by(user_id=current_user_id)
+
+    if category_filter:
+        task_query = task_query.filter_by(category=category_filter)
+    
+    if status_filter:
+        if status_filter.lower() == 'completed':
+            task_query = task_query.filter_by(completion=True)
+        elif status_filter.lower() == 'pending':
+            task_query = task_query.filter_by(completion=False)
+
+    tasks = task_query.all()
     task_list = []
     for task in tasks:
         task_list.append({
@@ -114,7 +129,7 @@ def get_tasks():
             'title': task.title,
             'content': task.content,
             'category': task.category,
-            'completion': task.isCompleted
+            'completion': task.completion
         })
     return jsonify({'tasks': task_list})
 
@@ -134,7 +149,7 @@ def get_task(task_id):
         'title': task.title,
         'content': task.content,
         'category': task.category,
-        'completion': task.isCompleted
+        'completion': task.completion
     })
 # --- UPDATE TASK ---
 @app.route('/tasks/<int:task_id>', methods=['PUT'])
@@ -169,3 +184,6 @@ def delete_task(task_id):
     db.session.delete(task)
     db.session.commit()
     return jsonify({'message': 'Görev başarıyla silindi!'})
+
+if __name__ == '__main__':
+    app.run(debug=True)
