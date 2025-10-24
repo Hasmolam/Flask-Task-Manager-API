@@ -35,6 +35,7 @@ class User(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hashed = db.Column(db.String(128), nullable=False)
 
+    tasks = db.relationship('Task', backref='owner', lazy=True)
 
 
 # --- REGISTER ---
@@ -80,9 +81,9 @@ def create_task():
     data = request.get_json()
 
     new_task = Task(
-        title = data['title'],
-        content = data['content'],
-        category = data['category'],
+        title = data.get('title'),
+        content = data.get('content'),
+        category = data.get('category'),
         user_id=int(current_user_id)
     )
 
@@ -162,10 +163,10 @@ def update_task(task_id):
         return jsonify({'message': 'Bu işlemi yapmaya yetkiniz yok!'}), 403
     
     data = request.get_json()
-    task.title = data['title']
-    task.content = data['content']
-    task.category = data['category']
-    task.completion = data['completion']
+    task.title = data.get('title', task.title)
+    task.content = data.get('content', task.content)
+    task.category = data.get('category', task.category)
+    task.completion = data.get('completion', task.completion)
 
     db.session.commit()
     return jsonify({'message': 'Görev başarıyla güncellendi!'})
