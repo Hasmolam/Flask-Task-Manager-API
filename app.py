@@ -90,7 +90,7 @@ def create_task():
     db.session.commit()
 
     return jsonify({
-        'message': 'Görev başarıyla oluşturuldı',
+        'message': 'Görev başarıyla oluşturuldu',
         'post': {
             'id': new_task.id,
             'title': new_task.title,
@@ -142,7 +142,7 @@ def get_task(task_id):
     task = Task.query.get_or_404(task_id)
 
     if int(current_user_id) != task.user_id:
-        return jsonify({'message': 'u işlemi yapmaya yetkiniz yok!'}), 403
+        return jsonify({'message': 'Bu işlemi yapmaya yetkiniz yok!'}), 403
     
     return jsonify({
         'id': task.id,
